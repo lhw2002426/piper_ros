@@ -1,11 +1,11 @@
 from moveit_configs_utils import MoveItConfigsBuilder
-from moveit_configs_utils.launches import generate_moveit_rviz_launch
 
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
 )
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from moveit_configs_utils.launch_utils import (
     add_debuggable_node,
     DeclareBooleanLaunchArg,
@@ -16,12 +16,30 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     moveit_config = MoveItConfigsBuilder("piper", package_name="piper_with_gripper_moveit").to_moveit_configs()
-
+    launch_package_path = moveit_config.package_path
     ld = LaunchDescription()
+    virtual_joints_launch = (
+        launch_package_path / "launch/static_virtual_joint_tfs.launch.py"
+    )
 
-    # 启动move_group
+    if virtual_joints_launch.exists():
+        ld.add_action(
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(str(virtual_joints_launch)),
+            )
+        )
+    
+    ld.add_action(
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                str(launch_package_path / "launch/rsp.launch.py")
+            ),
+        )
+    )
+
+    # Start move_group
     my_generate_move_group_launch(ld, moveit_config)
-    # 启动rviz
+    # Start rviz
     my_generate_moveit_rviz_launch(ld, moveit_config)
 
     return ld
@@ -69,7 +87,7 @@ def my_generate_move_group_launch(ld, moveit_config):
         moveit_config.to_dict(),
         move_group_configuration,
     ]
-    move_group_params.append({"use_sim_time": True})
+    move_group_params.append({"use_sim_time": False})
 
     add_debuggable_node(
         ld,
@@ -80,7 +98,7 @@ def my_generate_move_group_launch(ld, moveit_config):
         parameters=move_group_params,
         extra_debug_args=["--debug"],
         # Set the display variable, in case OpenGL code is used internally
-        additional_env={"DISPLAY": ":0"},
+        # additional_env={"DISPLAY": ":0"},
     )
     return ld
 
@@ -99,7 +117,7 @@ def my_generate_moveit_rviz_launch(ld, moveit_config):
         moveit_config.planning_pipelines,
         moveit_config.robot_description_kinematics,
     ]
-    rviz_parameters.append({"use_sim_time": True})
+    rviz_parameters.append({"use_sim_time": False})
 
     add_debuggable_node(
         ld,
