@@ -12,6 +12,7 @@ from moveit_configs_utils.launch_utils import (
 )
 from launch.substitutions import LaunchConfiguration
 from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
@@ -41,6 +42,28 @@ def generate_launch_description():
     my_generate_move_group_launch(ld, moveit_config)
     # Start rviz
     my_generate_moveit_rviz_launch(ld, moveit_config)
+
+    # Add ros2_control node (Fake joint driver for simulation/demo)
+    ld.add_action(
+        Node(
+            package="controller_manager",
+            executable="ros2_control_node",
+            parameters=[
+                moveit_config.robot_description,
+                str(moveit_config.package_path / "config/ros2_controllers.yaml"),
+            ],
+            output="screen",
+        )
+    )
+
+    # Spawn controllers
+    ld.add_action(
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                str(launch_package_path / "launch/spawn_controllers.launch.py")
+            ),
+        )
+    )
 
     return ld
 
