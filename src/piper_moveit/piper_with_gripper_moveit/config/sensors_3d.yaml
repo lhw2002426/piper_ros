@@ -2,8 +2,8 @@ sensors:
   - depth_camera
 depth_camera:
   sensor_plugin: occupancy_map_monitor/DepthImageOctomapUpdater
-  image_topic: /camera/camera/depth/image_rect_raw
-  camera_info_topic: /camera/camera/depth/camera_info
+  image_topic: /camera/no_depth/image_raw
+  camera_info_topic: /camera/no_depth/camera_info
   queue_size: 5
   max_update_rate: 5.0
   near_clipping_plane_distance: 0.3
