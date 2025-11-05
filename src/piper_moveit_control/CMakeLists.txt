@@ -13,16 +13,7 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(control_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
-
-# Generate messages
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "msg/TargetPose.msg"
-  DEPENDENCIES geometry_msgs
-)
-
-rosidl_get_typesupport_target(cpp_typesupport_target
-  ${PROJECT_NAME} rosidl_typesupport_cpp)
+find_package(graspnet_msgs REQUIRED)
 
 add_executable(moveit_control_node src/moveit_control_node.cpp)
 target_include_directories(moveit_control_node PUBLIC
@@ -37,8 +28,8 @@ ament_target_dependencies(
   "geometry_msgs"
   "control_msgs"
   "trajectory_msgs"
+  "graspnet_msgs"
 )
-target_link_libraries(moveit_control_node "${cpp_typesupport_target}")
 
 # Test control node
 add_executable(test_control_node src/test_control_node.cpp)
@@ -50,8 +41,8 @@ ament_target_dependencies(
   test_control_node
   "rclcpp"
   "geometry_msgs"
+  "graspnet_msgs"
 )
-target_link_libraries(test_control_node "${cpp_typesupport_target}")
 
 install(TARGETS moveit_control_node test_control_node
   DESTINATION lib/${PROJECT_NAME})

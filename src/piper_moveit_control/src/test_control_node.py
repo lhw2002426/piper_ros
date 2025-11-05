@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-发布 piper_moveit_control/msg/TargetPose 消息的Python脚本
+发布 graspnet_msgs/msg/GraspPose 消息的Python脚本
 对应C++ TestControlNode的功能
 """
 
 import rclpy
 from rclpy.node import Node
-from piper_moveit_control.msg import TargetPose
+from graspnet_msgs.msg import GraspPose
 from geometry_msgs.msg import PoseStamped
 import time
 
@@ -29,7 +29,7 @@ class TestControlPython(Node):
         self.frame_id = self.get_parameter('frame_id').value
         
         # 创建发布器
-        self.publisher_ = self.create_publisher(TargetPose, 'target_pose', 10)
+        self.publisher_ = self.create_publisher(GraspPose, '/graspnet/grasps', 10)
         
         self.get_logger().info('Python测试控制节点已初始化')
         self.get_logger().info(f'目标位置: [{self.target_x:.3f}, {self.target_y:.3f}, {self.target_z:.3f}]')
@@ -43,7 +43,7 @@ class TestControlPython(Node):
         # 取消定时器（只执行一次）
         self.destroy_timer(self.timers)
         
-        msg = TargetPose()
+        msg = GraspPose()
         
         # 设置目标位姿的头部信息
         msg.target_pose.header.stamp = self.get_clock().now().to_msg()

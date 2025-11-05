@@ -7,7 +7,7 @@
 #include <control_msgs/action/follow_joint_trajectory.hpp>
 #include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
-#include "piper_moveit_control/msg/target_pose.hpp"
+#include "graspnet_msgs/msg/grasp_pose.hpp"
 
 using FollowJointTrajectory = control_msgs::action::FollowJointTrajectory;
 using GoalHandleFollowJointTrajectory = rclcpp_action::ClientGoalHandle<FollowJointTrajectory>;
@@ -58,16 +58,16 @@ public:
     }
 
     // Create subscriber
-    subscription_ = this->create_subscription<piper_moveit_control::msg::TargetPose>(
-        "target_pose", 10,
+    subscription_ = this->create_subscription<graspnet_msgs::msg::GraspPose>(
+        "/graspnet/grasps", 10,
         std::bind(&MoveItControlNode::targetPoseCallback, this, std::placeholders::_1));
 
-    RCLCPP_INFO(this->get_logger(), "Subscribed to /target_pose topic");
+    RCLCPP_INFO(this->get_logger(), "Subscribed to /graspnet/grasps topic");
     RCLCPP_INFO(this->get_logger(), "MoveIt Control Node initialized and ready");
   }
 
 private:
-  void targetPoseCallback(const piper_moveit_control::msg::TargetPose::SharedPtr msg)
+  void targetPoseCallback(const graspnet_msgs::msg::GraspPose::SharedPtr msg)
   {
     if (is_busy_) {
       RCLCPP_WARN(this->get_logger(), "Robot is busy, ignoring new command");
@@ -236,7 +236,7 @@ private:
   rclcpp_action::Client<FollowJointTrajectory>::SharedPtr gripper_action_client_;
 
   // Subscriber
-  rclcpp::Subscription<piper_moveit_control::msg::TargetPose>::SharedPtr subscription_;
+  rclcpp::Subscription<graspnet_msgs::msg::GraspPose>::SharedPtr subscription_;
 
   // State
   bool is_busy_;

@@ -1,7 +1,7 @@
 #include <memory>
 #include <chrono>
 #include <rclcpp/rclcpp.hpp>
-#include "piper_moveit_control/msg/target_pose.hpp"
+#include "graspnet_msgs/msg/grasp_pose.hpp"
 
 using namespace std::chrono_literals;
 
@@ -25,8 +25,8 @@ public:
     frame_id_ = this->get_parameter("frame_id").as_string();
 
     // Create publisher
-    publisher_ = this->create_publisher<piper_moveit_control::msg::TargetPose>(
-        "target_pose", 10);
+    publisher_ = this->create_publisher<graspnet_msgs::msg::GraspPose>(
+        "/graspnet/grasps", 10);
 
     RCLCPP_INFO(this->get_logger(), "Test Control Node initialized");
     RCLCPP_INFO(this->get_logger(), "Target position: [%.3f, %.3f, %.3f]", 
@@ -45,7 +45,7 @@ private:
     // Cancel timer after first execution
     timer_->cancel();
 
-    auto msg = piper_moveit_control::msg::TargetPose();
+    auto msg = graspnet_msgs::msg::GraspPose();
     
     // Set header
     msg.target_pose.header.frame_id = frame_id_;
@@ -80,7 +80,7 @@ private:
   std::string frame_id_;
 
   // Publisher
-  rclcpp::Publisher<piper_moveit_control::msg::TargetPose>::SharedPtr publisher_;
+  rclcpp::Publisher<graspnet_msgs::msg::GraspPose>::SharedPtr publisher_;
   
   // Timer
   rclcpp::TimerBase::SharedPtr timer_;
