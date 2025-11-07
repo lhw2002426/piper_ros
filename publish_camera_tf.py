@@ -5,6 +5,8 @@ from geometry_msgs.msg import TransformStamped
 from tf2_ros import TransformBroadcaster
 from scipy.spatial.transform import Rotation
 
+# fakelink -> camera_color_optical_frame translation [0,0,0] rotation [-90,0,-90]
+# camera_link -> camera_color_optical_frame translation [0.000, -0.030, -0.000] rotation [-0.499, 0.501, -0.500, 0.501]
 class DynamicTFPublisher(Node):
     def __init__(self):
         super().__init__('dynamic_tf_publisher')
@@ -14,7 +16,7 @@ class DynamicTFPublisher(Node):
         
         # ===== 可调整参数 =====
         # 相机相对于base_link的位置 (单位: 米)
-        self.camera_pos = [-0.105, 0.245, 0.387]  # [x, y, z]
+        self.camera_pos = [-0.105, 0.245, 0.530]  # [x, y, z]
         
         # 相机的姿态角度 (单位: 度)
         # 根据实际情况调整这些角度
@@ -76,42 +78,33 @@ class DynamicTFPublisher(Node):
         t_camera = TransformStamped()
         t_camera.header.stamp = now
         t_camera.header.frame_id = 'fake_link'
-        t_camera.child_frame_id = 'camera_color_optical_frame'
-        # t_camera.child_frame_id = 'camera_link'
+        # t_camera.child_frame_id = 'camera_color_optical_frame'
+        t_camera.child_frame_id = 'camera_link'
         
-        # 设置位置（无平移）
+        # # 设置位置（无平移）
+        # t_camera.transform.translation.x = 0.0
+        # t_camera.transform.translation.y = 0.0
+        # t_camera.transform.translation.z = 0.0
+        
+        # # 设置旋转（从类属性读取，欧拉角转四元数）self.camera_link_rpy = [-90.0, 0.0, -90.0]
+        # quat = self.euler_to_quaternion(
+        #     self.camera_link_rpy[0], 
+        #     self.camera_link_rpy[1], 
+        #     self.camera_link_rpy[2]
+        # )
+        # t_camera.transform.rotation.x = quat[0]
+        # t_camera.transform.rotation.y = quat[1]
+        # t_camera.transform.rotation.z = quat[2]
+        # t_camera.transform.rotation.w = quat[3]
+
         t_camera.transform.translation.x = 0.0
-        t_camera.transform.translation.y = 0.0
+        t_camera.transform.translation.y = 0.03
         t_camera.transform.translation.z = 0.0
         
-        # 设置旋转（从类属性读取，欧拉角转四元数）
-        quat = self.euler_to_quaternion(
-            self.camera_link_rpy[0], 
-            self.camera_link_rpy[1], 
-            self.camera_link_rpy[2]
-        )
-        t_camera.transform.rotation.x = quat[0]
-        t_camera.transform.rotation.y = quat[1]
-        t_camera.transform.rotation.z = quat[2]
-        t_camera.transform.rotation.w = quat[3]
-
-        # ========== 新增：camera_color_frame -> camera_color_optical_frame（固定旋转，零平移） ==========
-        t_cc = TransformStamped()
-        t_cc.header.stamp = now
-        t_cc.header.frame_id = 'camera_color_frame'
-        t_cc.child_frame_id = 'camera_color_optical_frame'
-
-        # 零平移
-        t_cc.transform.translation.x = 0.0
-        t_cc.transform.translation.y = 0.0
-        t_cc.transform.translation.z = 0.0
-
-        # 常用的光学系固定旋转：绕 X 轴 +90 度（将“Y向上”转为“Y向下”，Z 保持“向前”）
-        qx, qy, qz, qw = self.euler_to_quaternion(90.0, 0.0, 0.0)  # xyz 顺序，单位：度
-        t_cc.transform.rotation.x = qx
-        t_cc.transform.rotation.y = qy
-        t_cc.transform.rotation.z = qz
-        t_cc.transform.rotation.w = qw
+        t_camera.transform.rotation.x = -0.0014984970075015147
+        t_camera.transform.rotation.y =  0.0004994990025003754
+        t_camera.transform.rotation.z =  0.0004994990025005974
+        t_camera.transform.rotation.w =  0.9994975040034846
  
         # 一次性发布所有变换
         self.tf_broadcaster.sendTransform([t_fake, t_camera])

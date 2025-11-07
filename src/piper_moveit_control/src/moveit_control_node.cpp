@@ -7,6 +7,9 @@
 #include <control_msgs/action/follow_joint_trajectory.hpp>
 #include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "graspnet_msgs/msg/grasp_pose.hpp"
 
 using FollowJointTrajectory = control_msgs::action::FollowJointTrajectory;
@@ -16,7 +19,7 @@ class MoveItControlNode : public rclcpp::Node
 {
 public:
   MoveItControlNode(const rclcpp::NodeOptions& options = rclcpp::NodeOptions()) 
-    : Node("moveit_control_node", options), is_busy_(false)
+    : Node("moveit_control_lgw_node", options), is_busy_(false)
   {
     // Declare parameters
     this->declare_parameter("arm_group_name", "arm");
@@ -27,6 +30,10 @@ public:
     arm_group_name_ = this->get_parameter("arm_group_name").as_string();
     gripper_action_name_ = this->get_parameter("gripper_action_name").as_string();
     end_effector_link_ = this->get_parameter("end_effector_link").as_string();
+
+    // Initialize TF2 buffer and listener
+    tf_buffer_ = std::make_shared<tf2_ros::Buffer>(this->get_clock());
+    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
 
     RCLCPP_INFO(this->get_logger(), "Initializing MoveIt Control Node...");
     RCLCPP_INFO(this->get_logger(), "Arm group: %s", arm_group_name_.c_str());
@@ -57,9 +64,13 @@ public:
       RCLCPP_INFO(this->get_logger(), "Gripper action server connected");
     }
 
-    // Create subscriber
+    // Create subscriber with QoS to keep only the latest message
+    auto qos = rclcpp::QoS(rclcpp::KeepLast(1));
+    qos.best_effort();  // Use best effort delivery
+    qos.durability_volatile();  // Don't keep messages for late joiners
+    
     subscription_ = this->create_subscription<graspnet_msgs::msg::GraspPose>(
-        "/graspnet/grasps", 10,
+        "/graspnet/grasps", qos,
         std::bind(&MoveItControlNode::targetPoseCallback, this, std::placeholders::_1));
 
     RCLCPP_INFO(this->get_logger(), "Subscribed to /graspnet/grasps topic");
@@ -80,10 +91,10 @@ private:
     auto time_received = std::chrono::high_resolution_clock::now();
     
     RCLCPP_INFO(this->get_logger(), "Received target pose command");
-    RCLCPP_INFO(this->get_logger(), "Position: [%.3f, %.3f, %.3f]",
-                msg->target_pose.pose.position.x,
-                msg->target_pose.pose.position.y,
-                msg->target_pose.pose.position.z);
+    // RCLCPP_INFO(this->get_logger(), "Position: [%.3f, %.3f, %.3f]",
+    //             msg->target_pose.pose.position.x,
+    //             msg->target_pose.pose.position.y,
+    //             msg->target_pose.pose.position.z);
     RCLCPP_INFO(this->get_logger(), "Gripper width: %.3f m", msg->gripper_width);
 
     // Move arm to target pose
@@ -92,16 +103,50 @@ private:
     if (success) {
       // Control gripper
       controlGripper(msg->gripper_width);
+
     } else {
       RCLCPP_ERROR(this->get_logger(), "Failed to plan or execute arm motion");
+      is_busy_ = false;
     }
-
-    is_busy_ = false;
   }
 
   bool moveArmToPose(const geometry_msgs::msg::PoseStamped& target_pose,
                      const std::chrono::high_resolution_clock::time_point& time_received)
   {
+    // Transform target_pose to base_link frame and print
+
+
+    try {
+      geometry_msgs::msg::PoseStamped pose_in_base_link;
+      // Transform the pose to base_link frame
+      pose_in_base_link = tf_buffer_->transform(target_pose, "base_link", tf2::durationFromSec(1.0));
+      
+      // Convert quaternion to euler angles (RPY)
+      tf2::Quaternion quat(
+        pose_in_base_link.pose.orientation.x,
+        pose_in_base_link.pose.orientation.y,
+        pose_in_base_link.pose.orientation.z,
+        pose_in_base_link.pose.orientation.w
+      );
+      double roll, pitch, yaw;
+      tf2::Matrix3x3(quat).getRPY(roll, pitch, yaw);
+      
+      // Convert radians to degrees
+      double roll_deg = roll * 180.0 / M_PI;
+      double pitch_deg = pitch * 180.0 / M_PI;
+      double yaw_deg = yaw * 180.0 / M_PI;
+      
+      RCLCPP_INFO(this->get_logger(), "Target pose in base_link frame:");
+      RCLCPP_INFO(this->get_logger(), "  Position: [%.4f, %.4f, %.4f]",
+                  pose_in_base_link.pose.position.x,
+                  pose_in_base_link.pose.position.y,
+                  pose_in_base_link.pose.position.z);
+      RCLCPP_INFO(this->get_logger(), "  Orientation (RPY degrees): [%.2f, %.2f, %.2f]",
+                  roll_deg, pitch_deg, yaw_deg);
+    } catch (const tf2::TransformException& ex) {
+      RCLCPP_WARN(this->get_logger(), "Could not transform pose to base_link: %s", ex.what());
+    }
+    
     try {
       // Set target pose
       move_group_interface_->setPoseTarget(target_pose);
@@ -111,8 +156,8 @@ private:
       RCLCPP_INFO(this->get_logger(), "Planning trajectory...");
       
       moveit::planning_interface::MoveGroupInterface::Plan plan;
-      bool success = (move_group_interface_->plan(plan) == 
-                      moveit::core::MoveItErrorCode::SUCCESS);
+      auto plan_res = move_group_interface_->plan(plan);
+      bool success = (plan_res == moveit::core::MoveItErrorCode::SUCCESS);
 
       auto time_planning_done = std::chrono::high_resolution_clock::now();
       auto planning_duration = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -123,6 +168,8 @@ private:
 
       if (!success) {
         RCLCPP_ERROR(this->get_logger(), "Planning failed");
+        const auto msg = moveit::core::error_code_to_string(plan_res);
+        RCLCPP_ERROR(this->get_logger(), "Planning failed: %s", msg.c_str());
         move_group_interface_->clearPoseTargets();
         return false;
       }
@@ -237,6 +284,10 @@ private:
 
   // Subscriber
   rclcpp::Subscription<graspnet_msgs::msg::GraspPose>::SharedPtr subscription_;
+
+  // TF2
+  std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
 
   // State
   bool is_busy_;
