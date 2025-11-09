@@ -16,7 +16,8 @@ class DynamicTFPublisher(Node):
         
         # ===== 可调整参数 =====
         # 相机相对于base_link的位置 (单位: 米)
-        self.camera_pos = [-0.105, 0.245, 0.530]  # [x, y, z]
+        # self.camera_pos = [-0.105, 0.245, 0.530]  # [x, y, z] TODO: 得重新测量，相机位置变了
+        self.camera_pos = [-0.125, 0.165+0.05, 0.648-0.012]
         
         # 相机的姿态角度 (单位: 度)
         # 根据实际情况调整这些角度
