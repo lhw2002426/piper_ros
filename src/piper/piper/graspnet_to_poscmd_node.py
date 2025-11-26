@@ -56,9 +56,6 @@ class GraspnetToPoscmdNode(Node):
         Args:
             msg: GraspPose message containing target_pose and gripper_width
         """
-        if self.finished_grasp:
-            self.get_logger().info('Finished grasp, ignoring new grasp')
-            return
         try:
             # Transform the pose to base_link frame
             if self.use_latest_transform:
@@ -109,7 +106,7 @@ class GraspnetToPoscmdNode(Node):
             roll, pitch, yaw = self.quaternion_to_euler(qx, qy, qz, qw)
             
             # Create PosCmd message
-            pos_cmd = PosCmd()
+            pos_cmd = PosCmd() 
             pos_cmd.x = x
             pos_cmd.y = y
             pos_cmd.z = z
@@ -136,7 +133,6 @@ class GraspnetToPoscmdNode(Node):
                                  f'{math.degrees(pitch):.2f}, {math.degrees(yaw):.2f}] deg')
             self.get_logger().info(f'  Gripper width: {msg.gripper_width:.4f} m')
             self.get_logger().info('Published to /pos_cmd')
-            self.finished_grasp = True
             
         except TransformException as ex:
             self.get_logger().error(f'Could not transform pose to base_link: {ex}')
