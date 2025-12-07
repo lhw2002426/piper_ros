@@ -47,9 +47,7 @@ def generate_launch_description():
             'gripper_val_mutiple': LaunchConfiguration('gripper_val_mutiple'),
             'gripper_exist': LaunchConfiguration('gripper_exist'),
         }],
-        remappings=[
-            ('joint_ctrl_single', '/joint_states'),
-        ]
+        namespace='/arm'
     )
 
     # Return the LaunchDescription

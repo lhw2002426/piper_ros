@@ -53,6 +53,10 @@ def generate_launch_description():
                 str(moveit_config.package_path / "config/ros2_controllers.yaml"),
             ],
             output="screen",
+            remappings=[
+                # Remap joint_states from controllers into the namespaced topic
+                ("joint_states", "/arm/joint_states"),
+            ],
         )
     )
 
@@ -104,25 +108,52 @@ def my_generate_move_group_launch(ld, moveit_config):
         "publish_state_updates": should_publish,
         "publish_transforms_updates": should_publish,
         "monitor_dynamics": False,
+        # Subscribe to joint_states with /arm/ prefix
+        "joint_states_topic": "/arm/joint_states",
     }
 
+    # Get moveit config dict and override planning_frame
+    moveit_config_dict = moveit_config.to_dict()
+    # Override planning_frame to use arm/world since we use frame_prefix
+    # MoveIt uses planning_scene_monitor.planning_frame parameter
+    if "planning_scene_monitor" in moveit_config_dict:
+        if isinstance(moveit_config_dict["planning_scene_monitor"], dict):
+            moveit_config_dict["planning_scene_monitor"]["planning_frame"] = "arm/world"
+        else:
+            # If it's not a dict, create it
+            moveit_config_dict["planning_scene_monitor"] = {"planning_frame": "arm/world"}
+    else:
+        moveit_config_dict["planning_scene_monitor"] = {"planning_frame": "arm/world"}
+    # Also set at top level (some MoveIt versions use this)
+    moveit_config_dict["planning_frame"] = "arm/world"
+    
+    # Add planning_frame to move_group_configuration as well
+    move_group_configuration["planning_frame"] = "arm/world"
+    move_group_configuration["planning_scene_monitor"] = {"planning_frame": "arm/world"}
+    
     move_group_params = [
-        moveit_config.to_dict(),
+        moveit_config_dict,
         move_group_configuration,
     ]
     move_group_params.append({"use_sim_time": False})
 
-    add_debuggable_node(
-        ld,
+    # Use remap to add /arm/ prefix to move_group topics
+    # Keep node and services in global namespace so rviz can connect
+    # Only remap topics that need /arm/ prefix
+    move_group_node = Node(
         package="moveit_ros_move_group",
         executable="move_group",
-        commands_file=str(moveit_config.package_path / "launch" / "gdb_settings.gdb"),
+        name="move_group",
         output="screen",
         parameters=move_group_params,
-        extra_debug_args=["--debug"],
-        # Set the display variable, in case OpenGL code is used internally
-        # additional_env={"DISPLAY": ":0"},
+        remappings=[
+            # Subscribe joint_states from /arm/joint_states
+            ("joint_states", "/arm/joint_states"),
+            # Keep other topics in global namespace for rviz compatibility
+            # Only joint_states needs /arm/ prefix to match the driver
+        ],
     )
+    ld.add_action(move_group_node)
     return ld
 
 def my_generate_moveit_rviz_launch(ld, moveit_config):
