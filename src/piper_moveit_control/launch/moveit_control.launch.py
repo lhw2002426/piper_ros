@@ -44,11 +44,24 @@ def generate_launch_description():
             'end_effector_link': LaunchConfiguration('end_effector_link'),
         }]
     )
+
+    moveit_control_node_yolo = Node(
+        package='piper_moveit_control',
+        executable='moveit_control_node_yolo',
+        name='moveit_control_node_yolo',
+        output='screen',
+        parameters=[{
+            'arm_group_name': LaunchConfiguration('arm_group_name'),
+            'gripper_action_name': LaunchConfiguration('gripper_action_name'),
+            'end_effector_link': LaunchConfiguration('end_effector_link'),
+        }]
+    )
     
     return LaunchDescription([
         arm_group_name_arg,
         gripper_action_name_arg,
         end_effector_link_arg,
-        moveit_control_node,
+        # moveit_control_node,
+        moveit_control_node_yolo,
     ])
 

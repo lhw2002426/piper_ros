@@ -15,6 +15,9 @@ find_package(control_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
 find_package(graspnet_msgs REQUIRED)
 
+find_package(std_msgs REQUIRED)
+
+# MoveIt control node
 add_executable(moveit_control_node src/moveit_control_node.cpp)
 target_include_directories(moveit_control_node PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -31,6 +34,24 @@ ament_target_dependencies(
   "graspnet_msgs"
 )
 
+# YOLO MoveIt control node - 新添加的节点
+add_executable(moveit_control_node_yolo src/moveit_control_node_yolo.cpp)
+target_include_directories(moveit_control_node_yolo PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_compile_features(moveit_control_node_yolo PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
+ament_target_dependencies(
+  moveit_control_node_yolo
+  "rclcpp"
+  "rclcpp_action"
+  "moveit_ros_planning_interface"
+  "geometry_msgs"
+  "control_msgs"
+  "trajectory_msgs"
+  "graspnet_msgs"
+  "std_msgs"
+)
+
 # Test control node
 add_executable(test_control_node src/test_control_node.cpp)
 target_include_directories(test_control_node PUBLIC
@@ -44,7 +65,11 @@ ament_target_dependencies(
   "graspnet_msgs"
 )
 
-install(TARGETS moveit_control_node test_control_node
+# 安装所有三个可执行文件
+install(TARGETS 
+  moveit_control_node 
+  moveit_control_node_yolo  # 新添加的节点
+  test_control_node
   DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY launch

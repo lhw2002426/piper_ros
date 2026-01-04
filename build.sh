@@ -4,6 +4,6 @@
 set -e
 
 echo "Building piper_ros packages..."
-source /opt/ros/humble/setup.bash
+# #source /opt/ros/humble/setup.bash
 colcon build
 echo "piper_ros build completed successfully!"
