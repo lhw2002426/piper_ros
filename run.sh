@@ -7,8 +7,9 @@
 # /arm/pos_cmd
 
 source install/setup.bash
-# bash can_activate.sh can2 1000000 "1-4.4:1.0"
-bash can_activate.sh can_piper 1000000 "1-4.4:1.0"
+# bash can_activate.sh can_piper 1000000 "1-4.4:1.0"
+# bash can_activate.sh can_piper 1000000 "1-4.1:1.0"
+bash can_activate.sh can_piper 1000000 "1-4.2:1.0"
 # bash can_activate.sh can_ranger 1000000 "1-4.3:1.0"
 # Start start_single_piper in background
 ros2 launch piper start_single_piper.launch.py can_port:=can_piper auto_enable:=True gripper_exist:=True gripper_val_mutiple:=2

@@ -284,6 +284,7 @@ class PiperRosNode(Node):
                 self.piper.MotionCtrl_2(0x01, 0x01, 30)
 
             # 使用关节名称来动态控制关节
+            print("lhw debug joint_positions:", joint_positions)
             self.piper.JointCtrl(
                 joint_positions.get('joint1', 0),
                 joint_positions.get('joint2', 0),

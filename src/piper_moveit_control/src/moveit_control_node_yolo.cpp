@@ -52,7 +52,7 @@ public:
     move_group_interface_->setEndEffectorLink(end_effector_link_);
     move_group_interface_->setPlanningTime(5.0);
     move_group_interface_->setGoalPositionTolerance(0.02);     // 2cm
-    move_group_interface_->setGoalOrientationTolerance(0.7);  // ~11deg
+    move_group_interface_->setGoalOrientationTolerance(0.3);  // ~11deg
     // move_group_interface_->setGoalJointTolerance(0.05);        // rad
 
     RCLCPP_INFO(this->get_logger(), "goal tolerance: %.3f m, %.3f rad",
@@ -435,6 +435,7 @@ private:
   bool moveArmtoInit()
   {
     double degrees[] = {90.0, 104.0, -82.0, 0.0, 70.0, 0.0};
+    // double degrees[] = {0.0, 90.0, -90.0, 0.0, 70.0, 0.0};
     const int size = sizeof(degrees) / sizeof(degrees[0]);
     
     // 创建vector存储弧度值
